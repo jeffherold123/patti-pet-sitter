@@ -1,0 +1,9 @@
+{
+  "name": "patti-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Patti the Pet Setter web application using built-in Node modules only.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

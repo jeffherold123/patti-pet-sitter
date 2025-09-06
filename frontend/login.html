@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log In – Patti</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Log in to Patti</h1>
+    <nav>
+      <a href="index.html" class="btn">Home</a>
+      <a href="signup.html" class="btn">Sign Up</a>
+    </nav>
+  </header>
+  <main>
+    <div id="message"></div>
+    <form id="login-form">
+      <h2>Log In</h2>
+      <label for="identifier">Username or Email</label>
+      <input type="text" id="identifier" required>
+      <label for="password">Password</label>
+      <input type="password" id="password" required>
+      <button type="submit">Log In</button>
+    </form>
+    <p style="text-align:center; margin-top:1rem;">Don't have an account? <a href="signup.html">Sign up</a></p>
+  </main>
+  <script src="script.js"></script>
+  <script>
+    const form = document.getElementById('login-form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMessage('message', '', '');
+      const identifier = document.getElementById('identifier').value.trim();
+      const password = document.getElementById('password').value;
+      if (!identifier || !password) {
+        setMessage('message', 'Please complete all fields.', 'error');
+        return;
+      }
+      // Determine if input looks like an email
+      const payload = identifier.includes('@') ? { email: identifier, password } : { username: identifier, password };
+      const res = await apiRequest('POST', '/login', payload, false);
+      if (res.error) {
+        setMessage('message', res.error, 'error');
+      } else {
+        localStorage.setItem('token', res.token);
+        window.location.href = 'dashboard.html';
+      }
+    });
+  </script>
+</body>
+</html>

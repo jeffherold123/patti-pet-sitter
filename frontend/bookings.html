@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bookings – Patti</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Your Bookings</h1>
+    <nav>
+      <a href="dashboard.html" class="btn">Dashboard</a>
+      <a href="profile.html" class="btn">Profile</a>
+      <a href="bookings.html" class="btn">Bookings</a>
+      <a class="btn logout" href="#" onclick="logout()">Log Out</a>
+    </nav>
+  </header>
+  <main>
+    <div id="message"></div>
+    <section id="bookings-container">
+      <!-- Booking items will be loaded here -->
+    </section>
+  </main>
+  <script src="script.js"></script>
+  <script>
+    (async function init() {
+      requireAuth();
+      const me = await apiRequest('GET', '/me');
+      if (me.error) {
+        logout();
+        return;
+      }
+      const userId = me.id;
+      const bookings = await apiRequest('GET', '/my-bookings');
+      const container = document.getElementById('bookings-container');
+      container.innerHTML = '';
+      if (bookings.error) {
+        setMessage('message', bookings.error, 'error');
+        return;
+      }
+      if (bookings.length === 0) {
+        setMessage('message', 'You have no bookings yet.', 'error');
+        return;
+      }
+      setMessage('message', '', '');
+      bookings.forEach(booking => {
+        const div = document.createElement('div');
+        div.className = 'card booking';
+        const start = booking.startDate ? new Date(booking.startDate).toLocaleDateString() : 'N/A';
+        const end = booking.endDate ? new Date(booking.endDate).toLocaleDateString() : 'N/A';
+        // Determine role
+        const isOwner = booking.ownerId === userId;
+        const otherParty = isOwner ? booking.host : booking.owner;
+        const role = isOwner ? 'You requested' : 'You are hosting';
+        div.innerHTML = `
+          <p><strong>${role}:</strong> ${otherParty.profile && otherParty.profile.name ? otherParty.profile.name : otherParty.username}</p>
+          <p><strong>Listing:</strong> ${booking.listing.name}</p>
+          <p><strong>Location:</strong> ${booking.listing.location}</p>
+          <p><strong>Status:</strong> ${booking.status}</p>
+          <p><strong>Dates:</strong> ${start} – ${end}</p>
+        `;
+        // Review form for owners who haven't reviewed yet
+        if (isOwner && !booking.reviewed) {
+          const form = document.createElement('div');
+          form.className = 'review-form';
+          form.innerHTML = `
+            <label for="rating-${booking.id}">Leave a rating:</label>
+            <select id="rating-${booking.id}">
+              <option value="5">5 – Excellent</option>
+              <option value="4">4 – Very good</option>
+              <option value="3">3 – Good</option>
+              <option value="2">2 – Fair</option>
+              <option value="1">1 – Poor</option>
+            </select>
+            <label for="comment-${booking.id}">Comment:</label>
+            <textarea id="comment-${booking.id}" rows="2" placeholder="Add a comment (optional)"></textarea>
+            <button class="btn" id="submit-${booking.id}">Submit Review</button>
+          `;
+          div.appendChild(form);
+          form.querySelector(`#submit-${booking.id}`).addEventListener('click', async () => {
+            const rating = parseInt(document.getElementById(`rating-${booking.id}`).value);
+            const comment = document.getElementById(`comment-${booking.id}`).value.trim();
+            const res = await apiRequest('POST', '/review', { bookingId: booking.id, rating, comment });
+            if (res.error) {
+              setMessage('message', res.error, 'error');
+            } else {
+              setMessage('message', 'Review submitted successfully!', 'success');
+              // Reload page to update booking state
+              window.location.reload();
+            }
+          });
+        }
+        container.appendChild(div);
+      });
+    })();
+  </script>
+</body>
+</html>

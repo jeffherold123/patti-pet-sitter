@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Listing – Patti</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Listing Details</h1>
+    <nav>
+      <a href="dashboard.html" class="btn">Dashboard</a>
+      <a href="profile.html" class="btn">Profile</a>
+      <a href="bookings.html" class="btn">Bookings</a>
+      <a class="btn logout" href="#" onclick="logout()">Log Out</a>
+    </nav>
+  </header>
+  <main>
+    <div id="message"></div>
+    <section id="listing-details">
+      <!-- Listing content will be injected here -->
+    </section>
+  </main>
+  <script src="script.js"></script>
+  <script>
+    (async function init() {
+      requireAuth();
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      if (!id) {
+        setMessage('message', 'No listing specified.', 'error');
+        return;
+      }
+      const listing = await apiRequest('GET', `/listings/${id}`, null, false);
+      if (listing.error) {
+        setMessage('message', listing.error, 'error');
+        return;
+      }
+      const container = document.getElementById('listing-details');
+      const ratingText = listing.hostRating ? `${listing.hostRating.toFixed(1)} / 5` : 'No ratings yet';
+      container.innerHTML = `
+        <h2>${listing.name}</h2>
+        <p><strong>Location:</strong> ${listing.location}</p>
+        <p><strong>Bio:</strong> ${listing.bio || 'No bio provided.'}</p>
+        <p><strong>House:</strong> ${listing.houseDescription || 'No description.'}</p>
+        <h3>Pet Preferences</h3>
+        <p><strong>Pet name:</strong> ${listing.pet.name || 'N/A'}</p>
+        <p><strong>Pet type accepted:</strong> ${listing.pet.type || 'Any'}</p>
+        <p><strong>Pet description:</strong> ${listing.pet.description || 'No details.'}</p>
+        <p><strong>Host rating:</strong> <span class="rating">${ratingText}</span></p>
+        <button id="book-btn" class="btn">Book this host</button>
+      `;
+      document.getElementById('book-btn').addEventListener('click', async () => {
+        setMessage('message', '', '');
+        const res = await apiRequest('POST', '/book', { listingId: listing.id });
+        if (res.error) {
+          setMessage('message', res.error, 'error');
+        } else {
+          setMessage('message', 'Booking successful! A credit has been deducted from your account.', 'success');
+          document.getElementById('book-btn').disabled = true;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

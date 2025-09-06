@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard – Patti</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Patti Dashboard</h1>
+    <nav>
+      <a href="dashboard.html" class="btn">Dashboard</a>
+      <a href="profile.html" class="btn">Profile</a>
+      <a href="bookings.html" class="btn">Bookings</a>
+      <a class="btn logout" href="#" onclick="logout()">Log Out</a>
+    </nav>
+  </header>
+  <main>
+    <section id="user-info">
+      <!-- User info will be injected here -->
+    </section>
+    <section id="search-section">
+      <h2>Find a Host</h2>
+      <div id="search-message"></div>
+      <form id="search-form">
+        <label for="location">Location</label>
+        <input type="text" id="location" placeholder="City, state">
+        <label for="petType">Pet Type</label>
+        <input type="text" id="petType" placeholder="Dog, cat, etc.">
+        <label for="search">Search</label>
+        <input type="text" id="search" placeholder="Search by name or bio">
+        <button type="submit">Search</button>
+      </form>
+      <div class="listings" id="listings">
+        <!-- Listings will be inserted here -->
+      </div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+  <script>
+    // Called on page load
+    (async function init() {
+      requireAuth();
+      // Fetch user details
+      const me = await apiRequest('GET', '/me');
+      if (me.error) {
+        // Could not fetch user details; redirect to login
+        logout();
+        return;
+      }
+      const userInfo = document.getElementById('user-info');
+      const name = me.profile && me.profile.name ? me.profile.name : me.username;
+      userInfo.innerHTML = `<p>Welcome, <strong>${name}</strong>! You have <strong>${me.credits}</strong> credit(s).</p>`;
+      // Load all listings initially
+      loadListings();
+    })();
+
+    // Handle search form submission
+    document.getElementById('search-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await loadListings();
+    });
+
+    async function loadListings() {
+      const location = document.getElementById('location').value.trim();
+      const petType = document.getElementById('petType').value.trim();
+      const search = document.getElementById('search').value.trim();
+      let query = '';
+      const params = [];
+      if (location) params.push(`location=${encodeURIComponent(location)}`);
+      if (petType) params.push(`petType=${encodeURIComponent(petType)}`);
+      if (search) params.push(`search=${encodeURIComponent(search)}`);
+      if (params.length) {
+        query = '?' + params.join('&');
+      }
+      const results = await apiRequest('GET', '/listings' + query, null, false);
+      const listingsContainer = document.getElementById('listings');
+      listingsContainer.innerHTML = '';
+      if (results.error) {
+        setMessage('search-message', results.error, 'error');
+        return;
+      }
+      if (results.length === 0) {
+        setMessage('search-message', 'No listings found. Try adjusting your filters or encourage more friends to sign up!', 'error');
+        return;
+      }
+      setMessage('search-message', '', '');
+      results.forEach(listing => {
+        const card = document.createElement('div');
+        card.className = 'listing-card';
+        const ratingText = listing.hostRating ? `${listing.hostRating.toFixed(1)} / 5` : 'No ratings yet';
+        card.innerHTML = `
+          <div class="details">
+            <h4>${listing.name}</h4>
+            <p><strong>Location:</strong> ${listing.location}</p>
+            <p><strong>Pet type accepted:</strong> ${listing.pet.type || 'Any'}</p>
+            <p><strong>Host rating:</strong> <span class="rating">${ratingText}</span></p>
+          </div>
+          <button class="btn" onclick="viewListing('${listing.id}')">View</button>
+        `;
+        listingsContainer.appendChild(card);
+      });
+    }
+
+    function viewListing(id) {
+      window.location.href = `listing.html?id=${id}`;
+    }
+  </script>
+</body>
+</html>

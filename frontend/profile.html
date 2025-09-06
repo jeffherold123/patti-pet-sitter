@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile – Patti</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Your Profile</h1>
+    <nav>
+      <a href="dashboard.html" class="btn">Dashboard</a>
+      <a href="profile.html" class="btn">Profile</a>
+      <a href="bookings.html" class="btn">Bookings</a>
+      <a class="btn logout" href="#" onclick="logout()">Log Out</a>
+    </nav>
+  </header>
+  <main>
+    <div id="message"></div>
+    <form id="profile-form">
+      <h2>Host Information</h2>
+      <label for="name">Your name</label>
+      <input type="text" id="name" required>
+      <label for="bio">Short bio</label>
+      <textarea id="bio" rows="3" placeholder="Tell us about yourself"></textarea>
+      <label for="location">Location</label>
+      <input type="text" id="location" required placeholder="City, state">
+      <label for="houseDescription">House description</label>
+      <textarea id="houseDescription" rows="3" placeholder="Describe your home and any house rules"></textarea>
+      <h2>Pet Information</h2>
+      <label for="petName">Pet name</label>
+      <input type="text" id="petName" placeholder="Your pet's name (optional)">
+      <label for="petType">Pet type</label>
+      <input type="text" id="petType" placeholder="Dog, cat, etc. (optional)">
+      <label for="petDescription">Pet description</label>
+      <textarea id="petDescription" rows="3" placeholder="Describe your pet (optional)"></textarea>
+      <button type="submit">Save Profile</button>
+    </form>
+  </main>
+  <script src="script.js"></script>
+  <script>
+    (async function init() {
+      requireAuth();
+      const me = await apiRequest('GET', '/me');
+      if (me.error) {
+        logout();
+        return;
+      }
+      if (me.profile) {
+        document.getElementById('name').value = me.profile.name || '';
+        document.getElementById('bio').value = me.profile.bio || '';
+        document.getElementById('location').value = me.profile.location || '';
+        document.getElementById('houseDescription').value = me.profile.houseDescription || '';
+        if (me.profile.pet) {
+          document.getElementById('petName').value = me.profile.pet.name || '';
+          document.getElementById('petType').value = me.profile.pet.type || '';
+          document.getElementById('petDescription').value = me.profile.pet.description || '';
+        }
+      }
+    })();
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMessage('message', '', '');
+      const name = document.getElementById('name').value.trim();
+      const bio = document.getElementById('bio').value.trim();
+      const location = document.getElementById('location').value.trim();
+      const houseDescription = document.getElementById('houseDescription').value.trim();
+      const petName = document.getElementById('petName').value.trim();
+      const petType = document.getElementById('petType').value.trim();
+      const petDescription = document.getElementById('petDescription').value.trim();
+      if (!name || !location) {
+        setMessage('message', 'Name and location are required.', 'error');
+        return;
+      }
+      const res = await apiRequest('POST', '/profile', { name, bio, location, houseDescription, petName, petType, petDescription });
+      if (res.error) {
+        setMessage('message', res.error, 'error');
+      } else {
+        setMessage('message', 'Profile saved successfully!', 'success');
+      }
+    });
+  </script>
+</body>
+</html>
